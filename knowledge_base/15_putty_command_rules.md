@@ -205,6 +205,11 @@ grep -n -C 5 "Failed to connect to remote at" netty_<ENGINE>.log
 # Past incident: search the dated archive for that day
 grep -n -C 5 "<id-or-signature>" <role>.log.YYYY-MM-DD
 
+# Older than local retention (ACC, see 12_sri_logs_controlm.md): daily tar.gz bundles in Archiving/ (symlink)
+ls -l /infa_files/Scripts/SRI/Archiving/logs__YYYYMMDD*.tar.gz
+tar -tzf /infa_files/Scripts/SRI/Archiving/logs__<stamp>.tar.gz | grep "<role>.log"      # list members first
+tar -xzOf /infa_files/Scripts/SRI/Archiving/logs__<stamp>.tar.gz <member> | grep -n -m 30 "<id-or-signature>"   # stream, never extract
+
 # Availability / startup problems
 grep -n -E "\-ERROR +:" start_<ENGINE>.log | head -n 30
 

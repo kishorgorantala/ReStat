@@ -29,6 +29,8 @@ The user-provided DOU (revision 1.0, 2026-09-01) adds this broader workflow; exa
 
 The DOU's worked model versions, instance numbers, and file names are examples and are not reusable deployment values. Its Jenkins example uses host `dwhdas22.stx.dbgtst.de` on port `8443`; verify the current pipeline endpoint through approved internal documentation. Follow the current branch, version, approval, and runbook for each change.
 
+For the end-to-end release steps (from the PRISMA mail to PROD) see [17_new_model_release_runbook.md](17_new_model_release_runbook.md); for `message_table_type.xml` attribute rules, the comparison script (`scripts/Compare-PrismaModel.ps1`), and lessons learned see [16_message_table_type_rules.md](16_message_table_type_rules.md).
+
 ## Deployment to development environment
 - Copy project jar (e.g. `prisma_v008_110_002.jar`) and common jar (`sri.jar`) to the server.
 - Library paths and initial parameters are defined in **startup scripts**. With automation, paths per environment must be correct.
@@ -66,8 +68,10 @@ The conversion SQL lives under an **environment-specific subfolder** `Deployment
 
 Notes / cautions:
 - **DR has no CIF** (confirmed 2026-10-19 on `dwhdas25` and `dwhdas22`, lead-confirmed). DR descriptors carry the **standard block only** — remove any `#CIF_SRI_Related` block copied from SIMU.
+- **Standard + CIF deploy together (lead statement, supplied 2026-11-02):** since CIF Tranche 2 both lines are coupled, so DB changes are applied to the standard and CIF DBs at the same time; Oracle deployment scripts are considered stable enough that their installation no longer needs to be separated. Applies where CIF exists (not DR). See [03_environments.md](03_environments.md#cif-purpose-and-tranche-model-acc).
 - Descriptors differ per environment beyond just the schema: observed variation in `prisma_main` jar version (SIT2 `10.7.1` vs SIM/DR `10.6.2`), file `perm` (SIT2 `774` vs SIM/DR `664`), and which optional SQL blocks are included (SIT2 metadata omits `27__`, `101_`, dp-related, and `62/372/373` hotfixes, and comments out `26__Hedgehog`). Confirm the correct set per target rather than copying wholesale.
 - `schema=` in a descriptor is a logical name the deployment tool maps to a connection; confirm the mapping for the target environment rather than assuming the SIMU value carries over.
+- Observed `#branch=` patterns (16.010.001): ACC `Prisma-<model>-ACC` (e.g. `Prisma-16.010.001-ACC`), SIT2 `release/<major>` (e.g. `release/16.0`). Observed pitfalls: an ACC conversion descriptor used a personal proxy login (`schema=<user>[EUREX_PRISMA]`) — never copy it; a SIT2 conversion descriptor had `44__` commented out and pointing at `ACC/` — use the environment's own folder; the ACC metadata descriptor lacked `create_dir.csv` while SIT2/DR had it.
 - These are reference facts, not authorization to deploy. Deployment is state-changing; verify versions, schemas, and paths and get operator approval before execution.
 
 ## Log analysis hints

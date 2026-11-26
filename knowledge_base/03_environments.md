@@ -47,6 +47,7 @@ The following hostnames are listed in the user-provided DOU revision 1.0 dated 2
 | Development | `dwhdsri01.stx.dbgtst.de`, `dwhdsri02.stx.dbgtst.de`, `dwhdsri03.stx.dbgtst.de` | DOU's development server inventory. |
 | DR | `dwhdas25.stx.dbgtst.de` | Dress Rehearsal. |
 | SIMU | `dwhsas33` | Standard SIMU host; listed without a domain suffix. |
+| SIMU (CIF) | `dwhsas31` | Not in DOU. User-confirmed live 2026-11-17 (`hostname` + `ps`): `PRISMA_CIF_MAIN`, `PRISMA_CIF_SNAP`, `PRISMA_CIF_LIVE`. |
 | ACC | `dwhaas01` | Current standard ACC host (all 4 engines moved here from `dwhdas26` on 2026-10-22 due to a memory issue). |
 | ACC (former) | `dwhdas26` | Former standard ACC host; no longer in ACC scope after the 2026-10-22 move. Still powered on but unrelated to SRI ACC. |
 | ACC (old DOU) | `dwhdas27-old` | Superseded DOU host name provided for reference. |
@@ -223,6 +224,10 @@ Snapshot supplied by the user from `yo328_t2@dwhsas33` via a live `ps`/`ls` inve
 - SIMU metadata schema (DOU) is `SRI_SIM`; application data schema/alias is `DTBSIM`.
 - Access model: CyberArk with each person's own username (login user observed: `yo328_t2`).
 - **Health-check engine list (standard):** `PRISMA_SIMU PRISMA_SIMU_LIVE PRISMA_SIMU_SNAP PRISMA_SIMU_WHATIF` (add `PRISMA_FlushQueueEngine` for flush coverage).
+- **CIF Tranche 2 in SIMU: activated 2026-11-14 (STXAD-66065), rolled back (reported by lead 2026-11-17; exact rollback time N/A)** after SIMU CIF Main failed to reply on DG.03 (STXAD-65668). Treat standard as the DG.03 replier in SIMU until a re-activation is confirmed. See [CIF purpose and tranche model](#cif-purpose-and-tranche-model-acc).
+- **SIMU CIF host is `dwhsas31`** (user-confirmed live 2026-11-17): `PRISMA_CIF_MAIN` (pid 3042420, started 2026-11-16 16:13:42), `PRISMA_CIF_SNAP` and `PRISMA_CIF_LIVE` (started 2026-11-16 16:00:36). No CIF What-If. Snap/Live (and Main) show a daily ~16:00 restart on 13–16 Nov. Repo `sri_env.sh_cif_sim` has `ALLOWED_HOST="dwhsas31"`; `sri_env.sh_sri_sim` has `dwhsas33`.
+- **SIMU logs are on a shared NFS mount** (confirmed 2026-11-17): `/infa_files/Scripts/SRI/logs` resolves to `10.139.74.179:/stxdata_s_ob` on `/STXDATA/OB` on both `dwhsas33` and `dwhsas31`. The `PRISMA_CIF_*` logs seen from `dwhsas33` are written by the CIF engines on `dwhsas31` (not artifacts); a log file's engine identity is its filename, not the host you read it from.
+- **SIMU CIF metadata** is reached via wallet alias `CIF_SRI_CIF_SIM`, user `CIF_SRI` (repo `engine.cfg_cif_sim`). `CIF_SRI` is **not** in the same database as `SRI_SIM` (no `CIF_SRI` user in `ALL_USERS` there, 2026-11-17); run CIF metadata queries on the `CIF_SRI_CIF_SIM` database.
 
 | SIMU engine role | Runtime log | Errors | Info | Startup |
 |------------------|-------------|--------|------|---------|
@@ -233,7 +238,7 @@ Snapshot supplied by the user from `yo328_t2@dwhsas33` via a live `ps`/`ls` inve
 | FlushQueue | `PRISMA_FlushQueueEngine.log` | `PRISMA_FlushQueueEngine` (verify `_err`/`_info`) | | |
 
 - Process snapshot (2026-10-28): Main (pid 2052447) and What-If (pid 2052352) up since Oct 24; Live (3509656), Snap (3508755), and FlushQueue (3508018) restarted ~00:04–00:05 that day.
-- **Artifacts present on this host but not the active standard SIMU engines:** CIF `.log` files (`PRISMA_CIF_MAIN/LIVE/SNAP.log`, `PRISMA_CIF_*_err/_info.log`, `PRISMA_FlushQueueEngineCif.log`) exist in the directory, but **no CIF Java process was running** in the inventory — treat CIF files here as artifacts unless a CIF process is confirmed with `ps`. Generic `PRISMA_MAIN_ENGINE_*`/`PRISMA_LIVE_ENGINE_*`/`PRISMA_SNAP_ENGINE_*`/`PRISMA_WHATIF_ENGINE_*` (`_err`/`_info` only) logs are also artifacts; use the `PRISMA_SIMU*` role logs for SIMU investigation.
+- **CIF files in this directory are live SIMU CIF logs, not artifacts** (corrected 2026-11-17): `PRISMA_CIF_MAIN/LIVE/SNAP.log`, `PRISMA_CIF_*_err/_info.log` and `PRISMA_FlushQueueEngineCif.log` are written by the CIF engines on `dwhsas31` via the shared mount; no CIF process runs on `dwhsas33` itself. Generic `PRISMA_MAIN_ENGINE_*`/`PRISMA_LIVE_ENGINE_*`/`PRISMA_SNAP_ENGINE_*`/`PRISMA_WHATIF_ENGINE_*` (`_err`/`_info` only) logs are also artifacts; use the `PRISMA_SIMU*` role logs for SIMU investigation.
 - Not yet confirmed: exact `_err.log` / `_info.log` / `start_*.log` / `netty_*.log` base names for each SIMU role, and runtime archive date pattern. Confirm on-host before scripting those paths. SIMU/PROD retention is 7 days (vs 5 in DEV/ACC/SIT).
 
 ### User-confirmed ACC standard live inventory (host `dwhaas01`, 2026-10-28)
@@ -242,7 +247,7 @@ Snapshot supplied by the user from `yo328_t2@dwhaas01` via a live `ps`/`ls`. Con
 - Standard 4 engine roles: `PRISMA_ACC` (Main), `PRISMA_ACC_LIVE`, `PRISMA_ACC_SNAP`, `PRISMA_ACC_WHATIF` — all UP.
 - **FlushQueue on ACC is named `PRISMA_FLUSHQUEUE`** (uppercase; log `PRISMA_FLUSHQUEUE.log` + `_err`/`_info`). This differs from SIMU/PROD where it is `PRISMA_FlushQueueEngine`.
 - GC logs present: `PRISMA_ACC_gc.log`, `PRISMA_ACC_SNAP_gc.log`.
-- Path `/infa_files/Scripts/SRI/logs`.
+- Path `/infa_files/Scripts/SRI/logs`. Logs older than local retention: `/infa_files/Scripts/SRI/Archiving` → `/STXDATA/OB/Logging/SRI/Archiving/` daily `logs__YYYYMMDDhhmmss.tar.gz` (user-confirmed 2026-11-23; see [12_sri_logs_controlm.md](12_sri_logs_controlm.md#acc-long-term-log-archive-user-confirmed-2026-11-23-dwhaas01)).
 - **Health-check engine list (standard):** `PRISMA_ACC PRISMA_ACC_LIVE PRISMA_ACC_SNAP PRISMA_ACC_WHATIF` (add `PRISMA_FLUSHQUEUE` for flush coverage).
 - Process snapshot (2026-10-28): Main/Snap/What-If/FlushQueue up since Oct 26; Live restarted Oct 27. Two unlabelled (`?`) java processes with no `-DsriLogfile` also appeared — not SRI engines; ignore for the engine inventory.
 - Artifacts present but not active ACC engines: CIF `.log` files (`PRISMA_CIF_*`) and generic `PRISMA_MAIN_ENGINE_*`/`PRISMA_LIVE_ENGINE_*`/`PRISMA_SNAP_ENGINE_*`/`PRISMA_WHATIF_ENGINE_*` (`_err`/`_info` only). Use `PRISMA_ACC*` role logs for ACC investigation.
@@ -293,10 +298,53 @@ From an informational investigation of the CIF tranche-2 rollout. These are dura
 | Application-data schema | `DTBPRISPRIMA` | `CIFACC` |
 
 Key points:
-- **Standard vs CIF is separated by exchange** (`STATISTIX_DP` vs `STATISTIX_CIF`), **not** by a DataGroup number on one shared exchange. The Data-Pump sender config may list CIF as `StoreRequestDataGroup.03`, but the CIF engine *metadata* consumes from the `STATISTIX_CIF` exchange — reconcile the sender string vs the engine's `F_SRI_MODEL_AMQP_QUEUE.DESTINATION_NAME` before assuming.
-- **`.01` / `.02` is standard-internal load partitioning** (two parallel consumer tasks `task0`/`task1`), not a standard↔CIF split.
+- **Storage is separated by exchange/schema** (`STATISTIX_DP` → `DTBPRISPRIMA`, `STATISTIX_CIF` → `CIFACC`); both lines receive and store the data. **Reply ownership is separated by DataGroup** (see [CIF purpose and tranche model](#cif-purpose-and-tranche-model-acc)) — DG.01/.02 answered by standard, DG.03 by CIF since Tranche 2. The CIF `_QUE_NUM_` template resolves to DataGroups 01/02/03 on `STATISTIX_CIF`.
+- **`.01` / `.02` are shared DataGroups** consumed by both standard and CIF; on standard they also appear as two parallel consumer tasks (`task0`/`task1`). They are not a standard↔CIF split.
 - **Both sides process essentially the same core entities with near-identical volumes = parallel fan-out, not a load-split.** Identical per-entity integer counts on both engines (each writing to its own schema) indicate each receives a full copy; a split would give complementary counts. CIF does not offload the standard engine.
 - **The CIF model is assigned the full shared PRISMA catalogue plus CIF clearing-specific entities** (≈767 distinct across model versions; inflated by Main/Live/Snap variants and by several concurrently-valid model versions). CIF-specific examples: `Dct*`, `GcPooling*`, `LSOC`, `IRC*`, `Novated*`, `MarginMonitorARM16*`, `Collateral*`, `Member*`, `Segregation*`. Rationale (inferred): CIF needs the shared market/reference entities as inputs to compute clearing results self-contained in `CIFACC`.
+
+### CIF purpose and tranche model (ACC)
+Sources: Jira STXAD-63368 (config comment 2026-08-10), user statements and lead chat supplied 2026-11-02.
+
+**Confirmed:**
+- **Tranche 2 (ACC, live since 2026-08-07, user-confirmed stable 2026-11-02):** CIF became the replying engine ("master") for **TTSAVE-relevant requests on DataGroup.03**; standard no longer replies on DG.03. Standard MAIN and CIF MAIN were restarted after 18:00 on 2026-08-07 to activate it. (Jira STXAD-63368 status "Analysis complete" as of 2026-11-13, no resolution date.)
+- **Tranche 2 (SIMU, deployed 2026-11-14, rolled back by 2026-11-17):** Jira STXAD-66065 (Deployment Request, closed 2026-11-14 06:46 CET), package `/dwh/SRI/16.0.66065RC0`, PR STX.SRI #731. Same split as ACC: CIF replies on DG.03, standard on DG.01/.02. User-confirmed 2026-11-17 that the deployed SIMU config (incl. `STSTX_PRISMA` queue names) is correct. Values in [14_sri_configuration_reference.md](14_sri_configuration_reference.md#cif-tranche-2-reply-routing-simu).
+  - **Rollback (STXAD-65668):** SIMU `PRISMA_CIF_MAIN` threw `java.lang.NullPointerException` + `SEND email with error 1003... problem with catching null and null` on every BOQL request with `dbid 306` / model `016_020_001` and sent **0 replies** (no `sendRetryCount` lines 12–17 Nov, vs 18,402 on standard 16-Nov). With standard forbidden on DG.03, DG.03 BOQL got no reply (e.g. RerunServer `LoadAEStartup` timeout 2026-11-16 15:42:14 CET). The NPE predates go-live (seen from 12-Nov, oldest archive) and was masked under Tranche 1. The lead rolled back Tranche 2 for SIMU (reported 2026-11-17). Root cause of the NPE unconfirmed — suspected missing/invalid `dbid 306` / `v016_020_001` mapping in `CIF_SRI` (`SRI_SIM.V_DBID_CONN` maps 306 to `EUREX_PRISMA`/`EUREX_PRISMA_SRI`).
+- **Activation procedure (STXAD-66065):** deploy both configs → stop standard MAIN → stop CIF MAIN → start CIF MAIN → verify queues connected (adjust `sri_env.sh` and restart if not) → start standard MAIN.
+- **Reply ownership is enforced by `broker.forbiddenResponseQueues.N`** in each engine's config (values in [14_sri_configuration_reference.md](14_sri_configuration_reference.md#cif-tranche-2-reply-routing-acc)). It controls which engine *replies*, not which engine *receives*.
+- **Both engines receive and fully process every message (confirmed 2026-11-17):** identical JMSMessageIDs appear in `PRISMA_ACC.log` and `PRISMA_CIF_MAIN.log` at the same time (ACC, 2026-11-12). In code (`PrismaEngineMessageHandlerThread`) a forbidden match only skips `sendReply`; storing, opening transactions and executing BOQL still happen.
+- **Matching rule (code-confirmed):** each entry is compared case-insensitively as a **prefix** (`startsWith`) of the message's `JMSDestination`.
+- **Transaction IDs are engine-local:** for the same `open-transaction` each engine creates its own TID; the client only receives the replying engine's TID.
+
+| DataGroup | Received / stored by | Reply sent by (since Tranche 2) |
+|-----------|----------------------|---------------------------------|
+| DG.01, DG.02 (all other requests) | Standard and CIF | Standard |
+| DG.03 (TTSAVE-relevant) | Standard and CIF (broadcast) | **CIF** |
+
+- **StoreRequest on DG.03:** both engines store; only CIF sends the response (confirmed by config — standard is forbidden on `broadcast.*StoreRequestDataGroup.03`).
+- **Operating rule (lead, supplied 2026-11-02, original date N/A):** with Tranche 2, standard and CIF must be handled the same way — an issue on one affects the other. DB work is applied to both DBs at the same time (see [06_model_development_deployment.md](06_model_development_deployment.md)).
+
+**User statements (not yet backed by a document):**
+- CIF was originally designed as a backup able to provide the same service if standard goes down.
+- **Tranche 1:** standard replied to all requests; CIF only consumed and stored the same data in `CIFACC` (shadow). Consistent with Jira "switch master *from* Standard *to* CIF".
+- Shared-entity data in `DTBPRISPRIMA` and `CIFACC` should be identical; a discrepancy is an incident. (CIF-only entities exist only in `CIFACC`.)
+
+**Resolved (2026-11-17):**
+- `request_be.<exchange>.PRISMA_AE.DataGroup.NN` is a **BOQL** request queue: standard ACC received BOQL `open-transaction` on `request_be.STSTX_PRISMA.PRISMA_AE.DataGroup.01` (2026-11-12).
+- A forbidden queue means **"processed, reply dropped"** (code-confirmed). Standard still executes DG.03 BOQL/StoreRequests; CIF still executes DG.01/.02.
+- `STSTX_PRISMA` is the real standard runtime exchange: standard ACC received StoreRequests on `broadcast.STSTX_PRISMA.StoreRequestDataGroup.01` (2026-11-12). The `STATISTIX_DP` name in the table above came from an earlier inventory; use `STSTX_PRISMA` for queue matching.
+- Matching is a case-insensitive prefix match on `JMSDestination`, so generic entries (`DataGroup.`, `request.`) block every destination starting with that text.
+
+**Open — pending confirmation:**
+- **PROD:** Jira fix version targets PRD 28.09.2026, but no CIF process ran on `dwhpas46` at 2026-10-28. Treat Tranche 2 as **ACC only** (SIMU rolled back 2026-11-17) until PROD CIF is confirmed live.
+- Live ACC config vs git: the repo versions of `engine.cfg_cif_acc` / `engine.cfg_sri_acc` differ from the Jira-sourced lists (see [14_sri_configuration_reference.md](14_sri_configuration_reference.md#cif-tranche-2-reply-routing-acc)). Confirm on host before relying on either.
+
+**RCA implications:**
+- In ACC (since 2026-08-07) and SIMU (only while Tranche 2 is active; 2026-11-14 until the 2026-11-17 rollback), **no reply from standard on DG.03** or **no reply from CIF on DG.01/.02** is expected behaviour, not a fault — investigate the replying engine instead (`PRISMA_CIF_MAIN` on `dwhaas03` for ACC DG.03, on `dwhsas31` for SIMU DG.03).
+- **Before (re-)activating Tranche 2, verify the CIF engine actually replies:** CIF `|MONITORING|` `ERRORS` = `REQUEST COUNT` and zero `sendRetryCount` lines in the CIF Main log mean CIF cannot answer anything (SIMU, 12–17 Nov 2026).
+- Because the lines are coupled, when one side has an incident check the other side for the same window. A load burst (e.g. StoreRequests) is processed on both lines.
+- **Expected noise on the non-replying engine:** follow-up SELECT/close requests carry the replying engine's TID, which the other engine does not know, so it logs `error executing request` / `Status Code : TRANSACTION_ALREADY_CLOSED` and sends an error-2001 email. Confirmed on CIF for DG.01 (ACC 2026-11-12 20:11:24, TID opened by standard). The mirror case on standard for DG.03 is inferred, not yet observed.
+- **Hypothesis:** the non-replying engine accumulates never-closed transactions (`get transaction ... size` was 4,256 on CIF vs 1,355 on standard, ACC 2026-11-12). Memory impact unconfirmed.
 
 ### ACC logs are on a shared NFS mount (confirmed 2026-10-28) — avoids false "duplicate engine"
 `/infa_files/Scripts/SRI/logs` on ACC resolves to the **shared NFS export `dwhafs01:/STXDATA/ACC/OB`**, shared between `dwhaas01` and `dwhaas03`. Consequences:

@@ -120,6 +120,15 @@ The DOU reports daily application-log archives kept for five days in DEV/ACC/SIT
 
 Separately, the DOU describes Control-M log archival jobs processing files up to a 200-day threshold into designated archive locations. This is a separate archive/housekeeping process from active log rotation; verify actual retention and archive destinations for the environment.
 
+### ACC long-term log archive (user-confirmed 2026-11-23, `dwhaas01`)
+- **Local retention is short:** on 2026-11-23, `/infa_files/Scripts/SRI/logs` held only four dated archives per role (`.2026-11-19`..`.2026-11-22`). Older days are not in `logs/`.
+- **Older logs are in `/infa_files/Scripts/SRI/Archiving`**, a symlink to `/STXDATA/OB/Logging/SRI/Archiving/` (link dated 2022-12-06).
+- **Format:** one daily bundle `logs__YYYYMMDDhhmmss.tar.gz`, written about 00:10 (observed `logs__20261112001001.tar.gz`, `logs__20261113001004.tar.gz`).
+- `/infa_files/Scripts/SRI/Archive` (symlink to `/STXDATA/OB/Logging/SRI/Archive/`, dated 2022-01-24) is a different folder. It had no 12/13-Nov-2026 files; its contents are unverified.
+- **Bundle date = log date + 5 days** (confirmed 2026-11-23 on three samples): `logs__20261113*` holds `PRISMA_ACC_LIVE.log.2026-11-08`, `logs__20261117*` holds `.2026-11-12`, `logs__20261118*` holds `.2026-11-13`. Members are stored with the path prefix `stxbase/infa_files/Scripts/SRI/Archiving/`, so match them with `--wildcards "*<log>.YYYY-MM-DD"`. Bundles from at least 2026-11-10 were present on 2026-11-23.
+- **Not yet confirmed:** whether CIF logs are included, and how long bundles are kept.
+- **Search tips:** both folders are symlinks, so use a trailing slash (`ls -l Archiving/`) or `find -L`; otherwise only the link itself is shown. Search bundles read-only by streaming a member to stdout (`tar -xzOf`); never extract into the shared directory. Commands: [15_putty_command_rules.md](15_putty_command_rules.md#rca-command-set).
+
 ## Control-M schedule groups
 
 The DOU identifies two schedule groups:

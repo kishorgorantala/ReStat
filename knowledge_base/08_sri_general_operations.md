@@ -45,6 +45,11 @@ Source: [SRI - General information and tips](https://pages.github.deutsche-boers
 - TTSave: PRISMA data is processed and placed into a staging table by SRI; Resource Status messages are also processed.
 - IND files are used by Informatica to check whether data is available.
 
+### Operational notes (user-supplied 2026-11-05)
+- **Main engine** is mostly related to **BOQL requests and Stresstesting** (e.g. rerun lookups such as `ResourceStatus` data-timestamp queries are answered by Main). Snapshot/intraday StoreRequests (`ResourceStatus`, INTR/EOD entities) are stored by **Snap**, not Main.
+- **Batch delays have downstream consequences:** when PRISMA batches are delayed, Live/Snap data is usually not consumed (not stored) as expected, so dependent loads/IND-driven Informatica workflows wait or miss data. When CIF/standard data gaps appear, check for upstream batch delays before suspecting the SRI engines.
+- Example (ACC, 2026-11-04 INTR, 15:40–16:59): CIF Snap processed far fewer StoreRequests than standard Snap (`Series` 17 vs 213, `PrismaOption` 9 vs 193, several entities −14) with no CIF errors, while CIF INTR workflows (`wf_MPG_*_FULL_INTR`) stayed running from 16:02. Root cause not yet confirmed at time of writing.
+
 ## Queue startup and metadata diagnostics
 - At startup, SRI iterates through the AMQP queue list serially. The source warns that a single incorrect queue among a large list (example: 300) can prevent recovery/startup. When investigating startup failures, check each configured queue and the first failing connection in logs.
 - `F_SQL_STATE` records insert statements used. Source mapping: `8` = SNAP/LIVE, `4` = Main update, `2` = Main insert. Verify this mapping against current metadata and code before acting on it.

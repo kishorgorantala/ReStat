@@ -21,6 +21,8 @@ Use the Protofile, previous model, and PRISMA request to determine the exact cha
 | AMQP queue removed, edited, or added | Use the new `model_vXXX_insert_amqp_queues.sql` supplied by PRISMA. |
 | View added (example: `ProductFMBSelection`, extension 4215) | Add its definition under `STX.PRISMA_DISTRIBUTION/Resources/STX/next_model/proto_views/` and transform Protofile SQL into the SRI view SQL form. |
 
+Before editing `message_table_type.xml`, run the comparison and apply the attribute rules (`update`, `stg`, `snap`, `live`, `partitionedBy`) in [16_message_table_type_rules.md](16_message_table_type_rules.md); never copy flags from the previous block. The full release sequence is in [17_new_model_release_runbook.md](17_new_model_release_runbook.md).
+
 ### View transformation pattern
 The supplied `ProductFMBSelection` example illustrates the transformation:
 - Map Protofile entity names to `D_STA_<Entity>` table names.
@@ -41,7 +43,7 @@ Additional model-change notes from the source:
 ### 3. Generate DEV deployment artifacts with Jenkins
 The source guide says to use the `STX.PRISMA_PROTOX` Jenkins job from Citrix, select **Build with Parameters**, provide the Protofile, `message_table_type.xml`, and `insert_amqp_queues.sql`, then select `install_metadata` and build. ProtoX generates deployment scripts in `STX.PRISMA_DISTRIBUTION` for later higher-environment deployment.
 
-Jenkins endpoint in source: `http://dwhdas12:8080/jenkins/job/STX.PRISMA_PROTOX/`.
+Jenkins endpoint in source: `http://dwhdas12:8080/jenkins/job/STX.PRISMA_PROTOX/`. The DOU in [06](06_model_development_deployment.md#dou-development-workflow) names `dwhdas22.stx.dbgtst.de:8443` instead; confirm the current endpoint before use.
 
 ### 4. Install first on DEV engine 05
 The source guide's sequence is:
